@@ -1,0 +1,14 @@
+# Salin file ini menjadi .dev.vars untuk pengujian lokal:
+#   cp .dev.vars.example .dev.vars
+# Lalu isi nilai di bawah ini. Jangan commit .dev.vars ke repository.
+
+ADMIN_USER=admin
+
+# Format: salt(layout hex):hash(hex 64 karakter)
+# Buat dengan perintah berikut (ganti "password-anda"):
+# node -e "const c=require('crypto');const s=c.randomBytes(16).toString('hex');const h=c.pbkdf2Sync('password-anda',Buffer.from(s,'hex'),100000,32,'sha256').toString('hex');console.log(s+':'+h)"
+ADMIN_PASSWORD_HASH=
+
+# Kunci acak untuk menandatangani cookie sesi:
+# openssl rand -hex 32
+SESSION_SECRET=

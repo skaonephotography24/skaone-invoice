@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Invoice SkaOne</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<style>
+body{
+    font-family: Arial, sans-serif;
+    background:#f2f2f2;
+    margin:0;
+}
+
+.invoice-box{
+    width:794px;
+    background:white;
+    padding:50px;
+    margin:30px auto;
+    box-sizing:border-box;
+}
+
+.form-section{
+    width:794px;
+    margin:30px auto;
+}
+
+.header{
+    display:flex;
+    justify-content:space-between;
+}
+
+.header img{
+    width:170px;
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+    margin-top:20px;
+    font-size:14px;
+}
+
+th{
+    background:#444;
+    color:white;
+    padding:8px;
+}
+
+td{
+    padding:8px;
+    border-bottom:1px solid #ddd;
+}
+
+.right{
+    text-align:right;
+}
+
+.total-table{
+    width:45%;
+    margin-left:auto;
+    margin-top:20px;
+}
+
+.status{
+    margin-top:15px;
+    font-weight:bold;
+}
+
+.footer{
+    text-align:center;
+    margin-top:60px;
+    font-size:14px;
+}
+
+input, select{
+    padding:6px;
+    margin:4px 0;
+}
+
+button{
+    padding:6px 10px;
+    cursor:pointer;
+}
+
+.btn-hapus{
+    background:#e74c3c;
+    color:white;
+    border:none;
+}
+
+.btn-reset{
+    background:#555;
+    color:white;
+    border:none;
+    margin-left:10px;
+}
+/* ===== FORM REDESIGN ===== */
+
+.form-section{
+    width:794px;
+    margin:30px auto;
+}
+
+.form-card{
+    background:white;
+    padding:24px;
+    border-radius:18px;
+    box-shadow:0 4px 15px rgba(0,0,0,.08);
+    margin-bottom:20px;
+}
+
+.section-title{
+    margin-top:0;
+    margin-bottom:20px;
+    font-size:22px;
+    color:#111827;
+}
+
+.mini-title{
+    margin-bottom:15px;
+    color:#374151;
+}
+
+.grid-2{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:20px;
+}
+
+.form-group{
+    display:flex;
+    flex-direction:column;
+    margin-bottom:16px;
+}
+
+.form-group label{
+    margin-bottom:6px;
+    font-size:14px;
+    font-weight:600;
+    color:#374151;
+}
+
+.form-group input,
+.form-group select{
+    padding:12px;
+    border:1px solid #d1d5db;
+    border-radius:10px;
+    font-size:14px;
+    transition:.2s;
+    box-sizing:border-box;
+}
+
+.form-group input:focus,
+.form-group select:focus{
+    outline:none;
+    border-color:#2563eb;
+    box-shadow:0 0 0 3px rgba(37,99,235,.15);
+}
+
+.invoice-row{
+    display:flex;
+    gap:10px;
+}
+
+.invoice-row button{
+    white-space:nowrap;
+}
+
+.payment-box{
+    background:#f9fafb;
+    padding:18px;
+    border-radius:14px;
+}
+
+.payment-row{
+    display:flex;
+    justify-content:space-between;
+    margin-bottom:12px;
+    font-size:16px;
+}
+
+.total-row{
+    margin-top:15px;
+    padding-top:15px;
+    border-top:1px solid #ddd;
+    font-size:20px;
+}
+
+.action-buttons{
+    display:flex;
+    justify-content:flex-end;
+    gap:12px;
+}
+
+.action-buttons button{
+    padding:14px 22px;
+    border:none;
+    border-radius:12px;
+    background:#2563eb;
+    color:white;
+    font-weight:bold;
+    cursor:pointer;
+    font-size:15px;
+}
+
+/* MOBILE */
+@media(max-width:850px){
+
+    .form-section,
+    .invoice-box{
+        width:100%;
+        padding:15px;
+        box-sizing:border-box;
+    }
+
+    .grid-2{
+        grid-template-columns:1fr;
+    }
+
+    .invoice-row{
+        flex-direction:column;
+    }
+
+    .action-buttons{
+        flex-direction:column;
+    }
+
+    .action-buttons button{
+        width:100%;
+    }
+}
+.no-print{}
+
+/* ===== TOAST NOTIFICATION ===== */
+.toast-container{
+    position:fixed;
+    top:20px;
+    right:20px;
+    z-index:9999;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    pointer-events:none;
+}
+
+.toast{
+    min-width:240px;
+    max-width:360px;
+    padding:14px 18px;
+    border-radius:12px;
+    color:#fff;
+    font-size:14px;
+    line-height:1.4;
+    box-shadow:0 8px 24px rgba(0,0,0,.2);
+    opacity:0;
+    transform:translateX(30px);
+    transition:opacity .25s, transform .25s;
+}
+
+.toast.show{
+    opacity:1;
+    transform:translateX(0);
+}
+
+.toast.success{ background:#16a34a; }
+.toast.error{ background:#dc2626; }
+
+/* ===== LOGOUT ===== */
+.action-buttons .btn-logout{
+    background:#dc2626;
+}
+
+/* ===== PRINT ===== */
+@media print{
+    .form-section,
+    .toast-container,
+    .no-print{
+        display:none !important;
+    }
+    body{
+        background:#fff;
+    }
+}
+</style>
+</head>
+<body>
+
+<div class="invoice-box" id="invoice">
+
+<div class="header">
+<div>
+<img src="Logo.png">
+<p>Kalinampu, Seloharjo, Pundong, Bantul, Yogyakarta<br>
+📞 0857-1213-0175</p>
+</div>
+
+<div>
+<h1>INVOICE</h1>
+<p>
+Invoice #: <span id="previewInvoice"></span><br>
+Tanggal: <span id="previewTanggal"></span><br>
+Jatuh Tempo: <span id="previewJatuhTempo"></span>
+</p>
+</div>
+</div>
+
+<div class="status">
+Status: <span id="previewStatus">Belum Dibayar</span>
+</div>
+
+<p>
+<b>Nama Pemesan:</b> <span id="previewNama"></span><br>
+<b>Alamat:</b> <span id="previewAlamat"></span>
+</p>
+
+<table>
+<thead>
+<tr>
+<th>No</th>
+<th>Deskripsi</th>
+<th>Jumlah</th>
+<th class="right">Harga</th>
+<th class="right">Total Harga</th>
+<th class="no-print">Aksi</th>
+</tr>
+</thead>
+<tbody id="itemTable"></tbody>
+</table>
+
+<table class="total-table">
+<tr>
+<td>Sub Total</td>
+<td class="right" id="subTotal">Rp0</td>
+</tr>
+<tr>
+<td>Uang Muka</td>
+<td class="right" id="dpPreview">Rp0</td>
+</tr>
+<tr>
+<td><b>Total Sisa Tagihan</b></td>
+<td class="right"><b id="sisaTagihan">Rp0</b></td>
+</tr>
+</table>
+
+<div class="footer">
+<p>Terimakasih telah menggunakan jasa SkaOne Photography "Teman disetiap momen kamu"</p>
+<p>skaonephotography@gmail.com</p>
+</div>
+
+</div>
+
+<div class="form-section">
+
+<div class="form-card">
+
+<h2 class="section-title">Informasi Invoice</h2>
+
+<div class="grid-2">
+
+<div class="form-group">
+<label>Nomor Invoice</label>
+<div class="invoice-row">
+<input type="text" id="invoiceNumber">
+<button onclick="generateInvoice()">Auto</button>
+</div>
+</div>
+
+<div class="form-group">
+<label>Tanggal</label>
+<input type="date" id="tanggal">
+</div>
+
+<div class="form-group">
+<label>Jatuh Tempo</label>
+<input type="date" id="jatuhTempo">
+</div>
+
+</div>
+
+</div>
+
+<div class="form-card">
+
+<h2 class="section-title">Data Pemesan</h2>
+
+<div class="form-group">
+<label>Nama Pemesan</label>
+<input type="text" id="nama">
+</div>
+
+<div class="form-group">
+<label>Alamat</label>
+<input type="text" id="alamat">
+</div>
+
+</div>
+
+<div class="form-card">
+
+<h2 class="section-title">Tambah Barang</h2>
+
+<div class="grid-2">
+
+<div>
+
+<h3 class="mini-title">Dari Daftar Barang</h3>
+
+<div class="form-group">
+<label>Pilih Barang</label>
+<select id="barangSelect"></select>
+</div>
+
+<div class="form-group">
+<label>Jumlah</label>
+<input type="number" id="jumlah" value="1">
+</div>
+
+<button onclick="tambahItem()">Tambah Barang</button>
+
+</div>
+
+<div>
+
+<h3 class="mini-title">Input Manual</h3>
+
+<div class="form-group">
+<label>Nama Barang</label>
+<input type="text" id="manualNama">
+</div>
+
+<div class="form-group">
+<label>Harga</label>
+<input type="text" id="manualHarga" inputmode="numeric" placeholder="0">
+</div>
+
+<div class="form-group">
+<label>Jumlah</label>
+<input type="number" id="manualQty" value="1">
+</div>
+
+<button onclick="tambahManual()">Tambah Manual</button>
+
+</div>
+
+</div>
+
+</div>
+
+<div class="form-card">
+
+<h2 class="section-title">Pembayaran</h2>
+
+<div class="payment-box">
+
+<div class="payment-row">
+<span>Subtotal</span>
+<strong id="paymentSubTotal">Rp0</strong>
+</div>
+
+<div class="form-group">
+<label>Uang Muka (DP)</label>
+<input type="text" id="dp" value="0">
+</div>
+
+<div class="payment-row total-row">
+<span>Sisa Tagihan</span>
+<strong id="paymentSisaTagihan">Rp0</strong>
+</div>
+
+</div>
+
+</div>
+
+<div class="action-buttons">
+<button onclick="downloadPDF()">Download PDF</button>
+<button type="button" class="btn-logout" onclick="logout()">Logout</button>
+</div>
+
+</div>
+
+<div id="toastContainer" class="toast-container"></div>
+
+<script>
+
+let items=[];
+
+/* ===== TOAST ===== */
+function showToast(message, type='success'){
+
+    const container=document.getElementById('toastContainer');
+    const toast=document.createElement('div');
+    toast.className='toast '+type;
+    toast.textContent=message;
+
+    container.appendChild(toast);
+
+    requestAnimationFrame(()=>toast.classList.add('show'));
+
+    setTimeout(()=>{
+        toast.classList.remove('show');
+        setTimeout(()=>toast.remove(),300);
+    },2600);
+}
+
+/* ===== ESCAPE HTML ===== */
+function escapeHTML(str){
+    return String(str).replace(/[&<>"']/g, c=>({
+        '&':'&amp;',
+        '<':'&lt;',
+        '>':'&gt;',
+        '"':'&quot;',
+        "'":'&#39;'
+    }[c]));
+}
+
+/* ===== TANGGAL ===== */
+function getTodayISO(){
+    const d=new Date();
+    return d.getFullYear()+'-'+
+        String(d.getMonth()+1).padStart(2,'0')+'-'+
+        String(d.getDate()).padStart(2,'0');
+}
+
+function syncJatuhTempoMin(){
+    const tanggal=document.getElementById('tanggal').value || getTodayISO();
+    const jatuhTempo=document.getElementById('jatuhTempo');
+
+    jatuhTempo.min=tanggal;
+
+    if(jatuhTempo.value && jatuhTempo.value<tanggal){
+        jatuhTempo.value=tanggal;
+        showToast('Jatuh tempo disesuaikan ke '+tanggal,'success');
+    }
+}
+
+function initDateLimits(){
+    const today=getTodayISO();
+    const tanggal=document.getElementById('tanggal');
+
+    tanggal.min=today;
+
+    if(!tanggal.value) tanggal.value=today;
+
+    syncJatuhTempoMin();
+    renderTable();
+}
+
+function validateDates(){
+    const today=getTodayISO();
+    const tanggal=document.getElementById('tanggal').value;
+    const jatuhTempo=document.getElementById('jatuhTempo').value;
+
+    if(tanggal && tanggal<today){
+        showToast('Tanggal invoice tidak boleh sebelum hari ini','error');
+        return false;
+    }
+
+    if(jatuhTempo && tanggal && jatuhTempo<tanggal){
+        showToast('Jatuh tempo tidak boleh sebelum tanggal invoice','error');
+        return false;
+    }
+
+    return true;
+}
+
+/* LOAD BARANG */
+fetch('barang.json')
+.then(res=>res.json())
+.then(data=>{
+    const select=document.getElementById('barangSelect');
+    data.forEach(b=>{
+        const opt=document.createElement('option');
+        opt.value=b.harga;
+        opt.text=b.nama + " - Rp" + b.harga.toLocaleString();
+        select.appendChild(opt);
+    });
+});
+
+/* AUTO INVOICE */
+function generateInvoice(){
+    const now=new Date();
+    const code="SKA"+
+    now.getFullYear()+
+    String(now.getMonth()+1).padStart(2,'0')+
+    String(now.getDate()).padStart(2,'0')+
+    String(now.getHours()).padStart(2,'0')+
+    String(now.getMinutes()).padStart(2,'0')+
+    String(now.getSeconds()).padStart(2,'0');
+    document.getElementById('invoiceNumber').value=code;
+}
+
+window.onload=function(){
+    generateInvoice();
+    initDateLimits();
+};
+
+/* TAMBAH ITEM */
+function tambahItem(){
+
+    const select=document.getElementById('barangSelect');
+    const jumlah=parseInt(document.getElementById('jumlah').value);
+
+    if(select.selectedIndex<0 || !select.value){
+        showToast('Pilih barang terlebih dahulu','error');
+        return;
+    }
+
+    if(!jumlah || jumlah<=0){
+        showToast('Jumlah harus lebih dari 0','error');
+        return;
+    }
+
+    const nama=select.options[select.selectedIndex].text.split(" - ")[0];
+    const harga=parseInt(select.value);
+
+    const existing=items.find(i=>i.nama===nama);
+
+    if(existing){
+        existing.jumlah+=jumlah;
+        showToast(nama+' ditambahkan — total qty sekarang '+existing.jumlah,'success');
+    }else{
+        items.push({nama,harga,jumlah});
+        showToast(nama+' ditambahkan (qty '+jumlah+')','success');
+    }
+
+    renderTable();
+}
+
+/* TAMBAH MANUAL */
+function tambahManual(){
+
+    const nama=document.getElementById('manualNama').value.trim();
+    const harga=parseInt(
+        document.getElementById('manualHarga').value.replace(/\D/g,''),10
+    );
+    const jumlah=parseInt(document.getElementById('manualQty').value);
+
+    if(!nama){
+        showToast('Nama barang wajib diisi','error');
+        return;
+    }
+
+    if(!harga || harga<=0){
+        showToast('Harga tidak valid','error');
+        return;
+    }
+
+    if(!jumlah || jumlah<=0){
+        showToast('Jumlah tidak valid','error');
+        return;
+    }
+
+    const existing=items.find(i=>i.nama===nama);
+
+    if(existing){
+        existing.jumlah+=jumlah;
+        showToast(nama+' ditambahkan — total qty sekarang '+existing.jumlah,'success');
+    }else{
+        items.push({
+            nama,
+            harga,
+            jumlah
+        });
+        showToast(nama+' ditambahkan (qty '+jumlah+')','success');
+    }
+
+    document.getElementById('manualNama').value='';
+    document.getElementById('manualHarga').value='';
+    document.getElementById('manualQty').value=1;
+
+    renderTable();
+}
+
+/* RESET INVOICE */
+function resetInvoice(){
+
+    items=[];
+
+    document.getElementById('nama').value='';
+    document.getElementById('alamat').value='';
+    document.getElementById('tanggal').value=getTodayISO();
+    document.getElementById('jatuhTempo').value='';
+    document.getElementById('dp').value='0';
+
+    generateInvoice();
+    syncJatuhTempoMin();
+
+    renderTable();
+}
+function hapusItem(index){
+    items.splice(index,1);
+    renderTable();
+}
+/* RENDER TABLE */
+function renderTable(){
+
+    const tbody=document.getElementById('itemTable');
+    tbody.innerHTML='';
+    let total=0;
+
+    items.forEach((item,index)=>{
+
+        const itemTotal=item.harga*item.jumlah;
+        total+=itemTotal;
+
+        tbody.innerHTML+=`
+        <tr>
+        <td>${index+1}</td>
+        <td>${escapeHTML(item.nama)}</td>
+        <td>${item.jumlah}</td>
+        <td class="right">Rp${item.harga.toLocaleString()}</td>
+        <td class="right">Rp${itemTotal.toLocaleString()}</td>
+        <td class="no-print">
+        <button class="btn-hapus" onclick="hapusItem(${index})">Hapus</button>
+        </td>
+        </tr>`;
+    });
+
+    const dpInput=document.getElementById('dp').value.replace(/\D/g,'');
+    let dp=parseInt(dpInput) || 0;
+
+    if(dp>total) dp=total;
+
+    const sisa=Math.max(0,total-dp);
+    const subTotalText="Rp"+total.toLocaleString('id-ID');
+    const dpText="Rp"+dp.toLocaleString('id-ID');
+    const sisaText="Rp"+sisa.toLocaleString('id-ID');
+
+    document.getElementById('subTotal').innerText=subTotalText;
+    document.getElementById('paymentSubTotal').innerText=subTotalText;
+    document.getElementById('dpPreview').innerText=dpText;
+    document.getElementById('sisaTagihan').innerText=sisaText;
+    document.getElementById('paymentSisaTagihan').innerText=sisaText;
+
+    let status="Belum Dibayar";
+
+    if(dp>0 && dp<total) status="Belum Lunas (DP)";
+    if(dp>=total && total>0) status="Lunas";
+
+    document.getElementById('previewStatus').innerText=status;
+
+    updatePreview();
+}
+
+/* UPDATE PREVIEW */
+function updatePreview(){
+
+    document.getElementById('previewInvoice').innerText=document.getElementById('invoiceNumber').value;
+    document.getElementById('previewTanggal').innerText=document.getElementById('tanggal').value;
+    document.getElementById('previewJatuhTempo').innerText=document.getElementById('jatuhTempo').value;
+    document.getElementById('previewNama').innerText=document.getElementById('nama').value;
+    document.getElementById('previewAlamat').innerText=document.getElementById('alamat').value;
+
+}
+
+/* FORMAT DP */
+document.getElementById('dp').addEventListener('input',function(e){
+
+    let value=e.target.value.replace(/\D/g,'');
+
+    let subtotalText=document.getElementById('subTotal').innerText.replace(/\D/g,'');
+    let subtotal=parseInt(subtotalText)||0;
+
+    let dp=parseInt(value)||0;
+
+    if(dp>subtotal){
+        dp=subtotal;
+    }
+
+    e.target.value=dp.toLocaleString('id-ID');
+
+    renderTable();
+
+});
+
+/* FORMAT HARGA MANUAL */
+document.getElementById('manualHarga').addEventListener('input',function(e){
+
+    const digits=e.target.value.replace(/\D/g,'');
+    e.target.value=digits ? parseInt(digits,10).toLocaleString('id-ID') : '';
+
+});
+
+/* AUTO UPDATE */
+document.getElementById('tanggal').addEventListener('input',function(){
+    syncJatuhTempoMin();
+    renderTable();
+});
+document.getElementById('jatuhTempo').addEventListener('input',renderTable);
+document.getElementById('nama').addEventListener('input',renderTable);
+document.getElementById('alamat').addEventListener('input',renderTable);
+
+/* DOWNLOAD PDF */
+async function downloadPDF(){
+
+    if(!validateDates()) return;
+
+    const elements=document.querySelectorAll('.no-print');
+    elements.forEach(el=>el.style.display='none');
+
+    try{
+
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF('p','mm','a4');
+
+        const element=document.getElementById('invoice');
+        const scale=2;
+
+        const canvas=await html2canvas(element,{
+            scale:scale,
+            useCORS:true,
+            backgroundColor:'#ffffff'
+        });
+
+        const margin=5;
+        const printableWidth=210-margin*2;
+        const printableHeight=297-margin*2;
+
+        const pxPerMm=canvas.width/printableWidth;
+        const pageHeightPx=printableHeight*pxPerMm;
+        const pageHeightCss=pageHeightPx/scale;
+
+        /* Batas potong di antara baris tabel agar baris tidak terbelah */
+        const elementTop=element.getBoundingClientRect().top;
+        const cutPoints=[0];
+        element.querySelectorAll('tr').forEach(row=>{
+            const bottom=row.getBoundingClientRect().bottom-elementTop;
+            if(bottom>0 && bottom<element.scrollHeight) cutPoints.push(bottom);
+        });
+        cutPoints.push(element.scrollHeight);
+        cutPoints.sort((a,b)=>a-b);
+
+        let currentCss=0;
+        let page=0;
+
+        while(currentCss < element.scrollHeight){
+
+            const maxCss=currentCss+pageHeightCss;
+            let nextCss=maxCss;
+
+            cutPoints.forEach(point=>{
+                if(point>currentCss && point<=maxCss) nextCss=point;
+            });
+
+            if(nextCss>=element.scrollHeight) nextCss=element.scrollHeight;
+
+            const yPx=Math.round(currentCss*scale);
+            const hPx=Math.min(
+                Math.round((nextCss-currentCss)*scale),
+                canvas.height-yPx
+            );
+
+            if(hPx<=0) break;
+
+            const slice=document.createElement('canvas');
+            slice.width=canvas.width;
+            slice.height=hPx;
+
+            const ctx=slice.getContext('2d');
+            ctx.fillStyle='#ffffff';
+            ctx.fillRect(0,0,slice.width,slice.height);
+            ctx.drawImage(canvas,0,yPx,canvas.width,hPx,0,0,canvas.width,hPx);
+
+            if(page>0) pdf.addPage();
+
+            pdf.addImage(
+                slice.toDataURL('image/jpeg',0.9),
+                'JPEG',
+                margin,
+                margin,
+                printableWidth,
+                hPx/pxPerMm
+            );
+
+            currentCss=nextCss;
+            page++;
+        }
+
+        const invoiceNo=document.getElementById('invoiceNumber').value || 'invoice';
+        pdf.save('invoice-'+invoiceNo+'.pdf');
+
+    }finally{
+        elements.forEach(el=>el.style.display='');
+    }
+}
+
+/* LOGOUT */
+async function logout(){
+    try{
+        await fetch('/api/logout',{method:'POST'});
+    }catch(e){}
+    window.location.href='/login.html';
+}
+
+</script>
+
+</body>
+</html>
