@@ -118,7 +118,8 @@ export async function onRequestPost({request,env}){
 
     const token=payload+'.'+signature;
 
-    return new Response(JSON.stringify({ok:true}),{
+    /* token juga dikirim di body untuk aplikasi native; cookie tetap untuk web */
+    return new Response(JSON.stringify({ok:true, token:token}),{
         status:200,
         headers:{
             'Content-Type':'application/json',

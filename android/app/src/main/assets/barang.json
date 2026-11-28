@@ -1,0 +1,19 @@
+[
+  { "id": 1, "nama": "Paket Akad Standar", "harga": 650000 },
+  { "id": 2, "nama": "Paket Akad Premium", "harga": 800000 },
+  { "id": 3, "nama": "Paket Wedding Standar", "harga": 1000000 },
+  { "id": 4, "nama": "Paket Wedding Premium", "harga": 1300000 },
+  { "id": 5, "nama": "Paket Ngunduh Mantu Standar", "harga": 650000 },
+  { "id": 6, "nama": "Paket Ngunduh Mantu Premium", "harga": 800000 },
+  { "id": 7, "nama": "Paket Prewedding", "harga": 700000 },
+  { "id": 8, "nama": "Paket Engagement/ Lamaran", "harga": 500000 },
+  { "id": 9, "nama": "Paket Wisuda Hemat", "harga": 250000 },
+  { "id": 10, "nama": "Paket Wisuda Standar", "harga": 300000 },
+  { "id": 11, "nama": "Paket Wisuda Premium", "harga": 400000 },
+  { "id": 12, "nama": "MUA Akad", "harga": 2500000 },
+  { "id": 13, "nama": "MUA Resepsi", "harga": 3750000 },
+  { "id": 14, "nama": "MUA Paket Akad & Resepsi", "harga": 4500000 },
+  { "id": 15, "nama": "Dekorasi Pernikahan", "harga": 2800000 },
+  { "id": 16, "nama": "Dekorasi Pernikahan (Paket Hemat)", "harga": 1500000 },
+  { "id": 17, "nama": "Dekorasi Lamaran", "harga": 750000 }
+]

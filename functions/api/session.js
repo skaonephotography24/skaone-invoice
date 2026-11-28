@@ -55,7 +55,12 @@ async function verifyToken(token, secret){
 export async function onRequestGet({request,env}){
     const cookie=request.headers.get('Cookie') || '';
     const match=cookie.match(new RegExp('(?:^|;\\s*)'+COOKIE_NAME+'=([^;]+)'));
-    const token=match ? decodeURIComponent(match[1]) : '';
+    const cookieToken=match ? decodeURIComponent(match[1]) : '';
+
+    /* Bearer token dipakai aplikasi native. Cookie masih jalur utama untuk web. */
+    const auth=request.headers.get('Authorization') || '';
+    const bearer=auth.match(/^Bearer\s+(.+)$/i);
+    const token=bearer ? bearer[1].trim() : cookieToken;
 
     const authenticated=await verifyToken(token,env.SESSION_SECRET);
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Login - SkaOne Photography</title>
+<title>Login - SkaOne Invoice</title>
 <style>
     :root{
         --primary:#2563eb;
@@ -86,6 +86,39 @@
         box-shadow:0 0 0 3px rgba(37,99,235,.15);
     }
 
+    .password-field{
+        position:relative;
+    }
+
+    .password-field input{
+        padding-right:48px;
+    }
+
+    .toggle-password{
+        position:absolute;
+        right:10px;
+        top:50%;
+        transform:translateY(-50%);
+        width:auto;
+        margin:0;
+        padding:6px;
+        border:none;
+        border-radius:8px;
+        background:transparent;
+        box-shadow:none;
+        color:var(--muted);
+        font-size:18px;
+        font-weight:normal;
+        line-height:1;
+        cursor:pointer;
+        opacity:.7;
+    }
+
+    .toggle-password:hover{
+        opacity:1;
+        background:transparent;
+    }
+
     button{
         width:100%;
         padding:14px;
@@ -135,7 +168,7 @@
 
 <main class="card">
     <img src="Logo.png" alt="SkaOne Photography" class="logo">
-    <h1>KASIR SKAONE</h1>
+    <h1>SKAONE INVOICE</h1>
     <p class="subtitle">Masuk untuk mengelola invoice</p>
 
     <form id="loginForm">
@@ -143,7 +176,10 @@
         <input type="text" id="username" autocomplete="username" required>
 
         <label for="password">Password</label>
-        <input type="password" id="password" autocomplete="current-password" required>
+        <div class="password-field">
+            <input type="password" id="password" autocomplete="current-password" required>
+            <button type="button" id="togglePassword" class="toggle-password" aria-label="Tampilkan password">👁</button>
+        </div>
 
         <div id="error" class="error" role="alert"></div>
 
@@ -156,7 +192,17 @@
 <script>
     const form=document.getElementById('loginForm');
     const errorBox=document.getElementById('error');
-    const submitButton=form.querySelector('button');
+    const submitButton=form.querySelector('button[type="submit"]');
+    const passwordInput=document.getElementById('password');
+    const togglePassword=document.getElementById('togglePassword');
+
+    /* Tampilkan / sembunyikan password */
+    togglePassword.addEventListener('click',()=>{
+        const show=passwordInput.type==='password';
+        passwordInput.type=show?'text':'password';
+        togglePassword.textContent=show?'👁‍🗨':'👁';
+        togglePassword.setAttribute('aria-label',show?'Sembunyikan password':'Tampilkan password');
+    });
 
     /* Kalau sudah login, langsung masuk ke kasir */
     fetch('/api/session')

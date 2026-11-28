@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SkaOne Invoice</string>
+
+    <!-- Ganti dengan URL deployment Cloudflare Pages Anda.
+         Contoh: https://skaone-invoice.pages.dev/ -->
+    <string name="api_base_url" translatable="false">https://REPLACE-WITH-YOUR-DOMAIN.pages.dev/</string>
+</resources>

@@ -1,0 +1,13 @@
+# Rahasia & konfigurasi lokal
+.dev.vars
+
+# Dokumentasi rencana & status (lokal saja)
+DOKUMENTASI.md
+
+# Metadata macOS
+._*
+.DS_Store
+
+# Node / Wrangler
+node_modules/
+.wrangler/

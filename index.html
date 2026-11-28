@@ -2,7 +2,7 @@
 <html>
 <head>
 <meta charset="UTF-8">
-<title>Invoice SkaOne</title>
+<title>SkaOne Invoice</title>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -285,6 +285,87 @@ button{
     }
 }
 </style>
+
+<style>
+/* ===== URUTAN: form → preview → aksi ===== */
+body{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+}
+.form-section{ order:1; }
+.invoice-box{ order:2; }
+.action-section{
+    order:3;
+    width:794px;
+    margin:0 auto 30px;
+    box-sizing:border-box;
+}
+.action-section .action-buttons{ margin:0; }
+.auto-toggle{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    margin-right:auto;
+    font-size:14px;
+    color:#374151;
+    cursor:pointer;
+}
+.auto-toggle input{
+    width:auto;
+    margin:0;
+    cursor:pointer;
+}
+
+@media(max-width:850px){
+    .action-section{
+        width:100%;
+        padding:0 15px;
+    }
+}
+
+/* ===== DARK MODE (solid, tanpa glass; #invoice sengaja dikecualikan) ===== */
+@media screen and (prefers-color-scheme: dark){
+    body{
+        background:#0f172a;
+        color:#e5e7eb;
+    }
+    .form-card,
+    .action-section{
+        background:#1e293b;
+        box-shadow:0 4px 15px rgba(0,0,0,.3);
+    }
+    .form-section .section-title,
+    .form-section .mini-title,
+    .form-section h2,
+    .form-section h3,
+    .form-section label,
+    .action-section label,
+    .auto-toggle{
+        color:#e5e7eb;
+    }
+    .form-group label{ color:#cbd5e1; }
+    .form-group input,
+    .form-group select,
+    .invoice-row input{
+        background:#0f172a;
+        color:#e5e7eb;
+        border-color:#475569;
+    }
+    .payment-box{ background:#0f172a; }
+    .payment-row{ color:#e5e7eb; }
+    .total-row{ border-top-color:#475569; }
+    .form-section th{ background:#334155; }
+    .form-section td,
+    .form-section table{ color:#e5e7eb; }
+}
+
+/* ===== PRINT: selalu kertas putih ===== */
+@media print{
+    body{ display:block; background:#fff; }
+    .action-section{ display:none !important; }
+}
+</style>
 </head>
 <body>
 
@@ -474,11 +555,14 @@ Status: <span id="previewStatus">Belum Dibayar</span>
 
 </div>
 
+</div>
+
+<div class="action-section">
 <div class="action-buttons">
+<label class="auto-toggle"><input type="checkbox" id="autoSend"> Auto-kirim PDF ke Telegram</label>
 <button onclick="downloadPDF()">Download PDF</button>
 <button type="button" class="btn-logout" onclick="logout()">Logout</button>
 </div>
-
 </div>
 
 <div id="toastContainer" class="toast-container"></div>
@@ -595,6 +679,7 @@ function generateInvoice(){
 window.onload=function(){
     generateInvoice();
     initDateLimits();
+    initAutoSend();
 };
 
 /* TAMBAH ITEM */
@@ -793,10 +878,30 @@ document.getElementById('jatuhTempo').addEventListener('input',renderTable);
 document.getElementById('nama').addEventListener('input',renderTable);
 document.getElementById('alamat').addEventListener('input',renderTable);
 
-/* DOWNLOAD PDF */
-async function downloadPDF(){
+/* ===== PDF & TELEGRAM ===== */
+let lastPdf=null;
+let sendingTelegram=false;
 
-    if(!validateDates()) return;
+function readMeta(){
+    const text=id=>document.getElementById(id)?.innerText || '';
+    const value=id=>document.getElementById(id)?.value || '';
+    return {
+        invoiceNumber:value('invoiceNumber'),
+        nama:value('nama'),
+        alamat:value('alamat'),
+        tanggal:value('tanggal'),
+        jatuhTempo:value('jatuhTempo'),
+        subtotal:text('subTotal'),
+        dp:text('dpPreview'),
+        sisa:text('sisaTagihan'),
+        status:text('previewStatus')
+    };
+}
+
+/* Membuat PDF sekali; hasilnya dipakai ulang untuk download & kirim Telegram. */
+async function buildPdf(){
+
+    if(!validateDates()) return null;
 
     const elements=document.querySelectorAll('.no-print');
     elements.forEach(el=>el.style.display='none');
@@ -880,10 +985,102 @@ async function downloadPDF(){
         }
 
         const invoiceNo=document.getElementById('invoiceNumber').value || 'invoice';
-        pdf.save('invoice-'+invoiceNo+'.pdf');
+        return {
+            blob:pdf.output('blob'),
+            filename:invoiceNo+'.pdf',
+            meta:readMeta()
+        };
 
     }finally{
         elements.forEach(el=>el.style.display='');
+    }
+}
+
+async function downloadPDF(){
+    const result=await buildPdf();
+    if(!result) return;
+
+    lastPdf=result;
+
+    const url=URL.createObjectURL(result.blob);
+    const link=document.createElement('a');
+    link.href=url;
+    link.download=result.filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+
+    if(isAutoSend()) await sendTelegram();
+}
+
+function isAutoSend(){
+    const toggle=document.getElementById('autoSend');
+    return toggle ? toggle.checked : false;
+}
+
+function setAutoSend(value){
+    const toggle=document.getElementById('autoSend');
+    if(!toggle) return;
+    toggle.checked=!!value;
+    try{ localStorage.setItem('skaone_auto_telegram', value ? '1' : '0'); }catch(e){}
+}
+
+function initAutoSend(){
+    let saved=true;
+    try{
+        const value=localStorage.getItem('skaone_auto_telegram');
+        if(value!==null) saved=value==='1';
+    }catch(e){}
+    const toggle=document.getElementById('autoSend');
+    if(!toggle) return;
+    toggle.checked=saved;
+    toggle.addEventListener('change',()=>setAutoSend(toggle.checked));
+}
+
+async function sendTelegram(){
+    if(sendingTelegram) return;
+
+    let pdf=lastPdf;
+    if(!pdf){
+        pdf=await buildPdf();
+        if(pdf) lastPdf=pdf;
+    }
+    if(!pdf) return;
+
+    sendingTelegram=true;
+    const button=Array.from(document.querySelectorAll('button'))
+        .find(item=>item.textContent.includes('Telegram'));
+    const previousText=button ? button.textContent : '';
+
+    if(button){
+        button.disabled=true;
+        button.textContent='Mengirim...';
+    }
+
+    try{
+        const form=new FormData();
+        form.append('pdf',pdf.blob,pdf.filename);
+        Object.entries(pdf.meta||{}).forEach(([key,value])=>form.append(key,String(value)));
+
+        const response=await fetch('/api/telegram',{
+            method:'POST',
+            credentials:'same-origin',
+            body:form
+        });
+        const data=await response.json().catch(()=>({}));
+
+        if(!response.ok) throw new Error(data.message || ('Gagal mengirim ('+response.status+')'));
+
+        showToast('Invoice berhasil dikirim ke Telegram','success');
+    }catch(error){
+        showToast(error.message || 'Tidak dapat terhubung ke server','error');
+    }finally{
+        sendingTelegram=false;
+        if(button){
+            button.disabled=false;
+            button.textContent=previousText;
+        }
     }
 }
 

@@ -1,0 +1,27 @@
+#!/bin/sh
+
+# Gradle start-up script (POSIX). Menjalankan Gradle Wrapper dari JAR lokal.
+
+set -e
+
+APP_HOME=$(cd "$(dirname "$0")" >/dev/null 2>&1 && pwd)
+CLASSPATH="$APP_HOME/gradle/wrapper/gradle-wrapper.jar"
+
+if [ -n "$JAVA_HOME" ]; then
+    JAVACMD="$JAVA_HOME/bin/java"
+else
+    JAVACMD=java
+fi
+
+if ! command -v "$JAVACMD" >/dev/null 2>&1; then
+    echo "ERROR: JAVA_HOME tidak diset dan perintah 'java' tidak ditemukan." >&2
+    echo "Pasang JDK 17 lalu set JAVA_HOME, atau gunakan Android Studio." >&2
+    exit 1
+fi
+
+if [ ! -f "$CLASSPATH" ]; then
+    echo "ERROR: gradle-wrapper.jar tidak ditemukan di $CLASSPATH" >&2
+    exit 1
+fi
+
+exec "$JAVACMD" $JAVA_OPTS -classpath "$CLASSPATH" org.gradle.wrapper.GradleWrapperMain "$@"
