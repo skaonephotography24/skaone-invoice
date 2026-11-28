@@ -1,5 +1,7 @@
 # Rahasia & konfigurasi lokal
 .dev.vars
+.prod.vars
+local.properties
 
 # Dokumentasi rencana & status (lokal saja)
 DOKUMENTASI.md
