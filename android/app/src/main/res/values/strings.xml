@@ -4,5 +4,5 @@
 
     <!-- Ganti dengan URL deployment Cloudflare Pages Anda.
          Contoh: https://skaone-invoice.pages.dev/ -->
-    <string name="api_base_url" translatable="false">https://REPLACE-WITH-YOUR-DOMAIN.pages.dev/</string>
+    <string name="api_base_url" translatable="false">https://skainvoice.pages.dev/</string>
 </resources>
