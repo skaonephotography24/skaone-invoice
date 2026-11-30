@@ -101,6 +101,7 @@ Caption disusun di server agar format web dan app identik.
 - ✅ **Web**: reorder preview, dark mode, auto-send PDF ke Telegram, nama file PDF = nomor invoice
 - ✅ **Android**: seluruh source Kotlin, design system glass, ikon dari `icon.png`, nama **SkaOne Invoice**
 - ✅ **Deploy**: web produksi aktif di `https://skainvoice.pages.dev` dengan secret ter-set
-- ⚠️ **Yang tersisa**: build APK (Gradle sync/kompilasi Kotlin) + testing end-to-end aplikasi
+- ✅ **Build APK debug berhasil** via `./gradlew assembleDebug` (wrapper Gradle 8.9, 2026-11-30): `android/app/build/outputs/apk/debug/app-debug.apk` (~18 MB)
+- ⚠️ **Yang tersisa**: uji di perangkat (install + alur login → invoice → PDF → auto-kirim Telegram) — dilakukan pengguna
 
 Server lokal untuk web: `npx wrangler pages dev . --port 8788 --compatibility-date=2026-11-18`

@@ -60,11 +60,11 @@ class InvoiceViewModel(app: Application) : AndroidViewModel(app) {
             else -> "Belum Dibayar"
         }
 
-    fun setInvoiceNumber(value: String) {
+    fun updateInvoiceNumber(value: String) {
         invoiceNumber = value
     }
 
-    fun setTanggal(value: String) {
+    fun updateTanggal(value: String) {
         tanggal = value
         if (jatuhTempo.isNotBlank() && jatuhTempo < value) {
             jatuhTempo = value
@@ -72,19 +72,19 @@ class InvoiceViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun setJatuhTempo(value: String) {
+    fun updateJatuhTempo(value: String) {
         jatuhTempo = value
     }
 
-    fun setNama(value: String) {
+    fun updateNama(value: String) {
         nama = value
     }
 
-    fun setAlamat(value: String) {
+    fun updateAlamat(value: String) {
         alamat = value
     }
 
-    fun setDpInput(value: String) {
+    fun updateDpInput(value: String) {
         val digits = Format.digits(value)
         dpInput = if (digits > 0L) Format.grouped(digits) else "0"
     }

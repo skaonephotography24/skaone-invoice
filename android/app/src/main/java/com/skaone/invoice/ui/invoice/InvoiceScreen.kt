@@ -26,7 +26,6 @@ import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
@@ -37,7 +36,6 @@ import androidx.compose.material3.Snackbar
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.menuAnchor
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -101,8 +99,8 @@ fun InvoiceScreen(onLogout: () -> Unit) {
                     dateState.selectedDateMillis?.let { millis ->
                         val iso = Instant.ofEpochMilli(millis)
                             .atZone(ZoneId.systemDefault()).toLocalDate().toString()
-                        if (dateTarget == "tanggal") viewModel.setTanggal(iso)
-                        else viewModel.setJatuhTempo(iso)
+                        if (dateTarget == "tanggal") viewModel.updateTanggal(iso)
+                        else viewModel.updateJatuhTempo(iso)
                     }
                     showDatePicker = false
                 }) { Text("OK") }
@@ -189,13 +187,13 @@ fun InvoiceScreen(onLogout: () -> Unit) {
                         GlassTextField(
                             label = "Nomor Invoice",
                             value = viewModel.invoiceNumber,
-                            onValueChange = viewModel::setInvoiceNumber
+                            onValueChange = viewModel::updateInvoiceNumber
                         )
                     }
                     Spacer(Modifier.width(8.dp))
                     GlassButton(
                         text = "Auto",
-                        onClick = { viewModel.setInvoiceNumber(Format.invoiceNumber()) },
+                        onClick = { viewModel.updateInvoiceNumber(Format.invoiceNumber()) },
                         modifier = Modifier.width(88.dp)
                     )
                 }
@@ -257,9 +255,9 @@ fun InvoiceScreen(onLogout: () -> Unit) {
             GlassCard(hazeState = hazeState, dark = dark) {
                 Text("Data Pemesan", fontWeight = FontWeight.Bold, fontSize = 18.sp)
                 Spacer(Modifier.height(14.dp))
-                GlassTextField("Nama Pemesan", viewModel.nama, viewModel::setNama)
+                GlassTextField("Nama Pemesan", viewModel.nama, viewModel::updateNama)
                 Spacer(Modifier.height(10.dp))
-                GlassTextField("Alamat", viewModel.alamat, viewModel::setAlamat)
+                GlassTextField("Alamat", viewModel.alamat, viewModel::updateAlamat)
             }
 
             Spacer(Modifier.height(14.dp))
@@ -408,7 +406,7 @@ fun InvoiceScreen(onLogout: () -> Unit) {
                 GlassTextField(
                     label = "Uang Muka (DP)",
                     value = viewModel.dpInput,
-                    onValueChange = viewModel::setDpInput,
+                    onValueChange = viewModel::updateDpInput,
                     keyboardType = KeyboardType.Number
                 )
                 Spacer(Modifier.height(10.dp))
