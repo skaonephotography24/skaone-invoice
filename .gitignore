@@ -13,3 +13,8 @@ DOKUMENTASI.md
 # Node / Wrangler
 node_modules/
 .wrangler/
+
+# Gradle & output build Android (lokal)
+android/.gradle/
+android/build/
+android/app/build/
