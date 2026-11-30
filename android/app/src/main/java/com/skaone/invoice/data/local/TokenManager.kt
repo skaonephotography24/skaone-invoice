@@ -6,7 +6,9 @@ import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 
 class TokenManager(context: Context) {
-    private val prefs: SharedPreferences = try {
+    // Null bila Keystore/EncryptedSharedPreferences gagal. Token lalu hanya disimpan
+    // di memori (hilang saat aplikasi ditutup) — sengaja tidak memakai prefs plaintext.
+    private val prefs: SharedPreferences? = try {
         val masterKey = MasterKey.Builder(context)
             .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
             .build()
@@ -18,18 +20,24 @@ class TokenManager(context: Context) {
             EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
         )
     } catch (e: Exception) {
-        // Fallback untuk perangkat yang Keystore-nya bermasalah.
-        context.getSharedPreferences("skaone_prefs", Context.MODE_PRIVATE)
+        null
     }
+
+    private var memoryToken: String? = null
 
     fun save(token: String) {
-        prefs.edit().putString(KEY, token).apply()
+        if (prefs != null) {
+            prefs.edit().putString(KEY, token).apply()
+        } else {
+            memoryToken = token
+        }
     }
 
-    fun get(): String? = prefs.getString(KEY, null)
+    fun get(): String? = prefs?.getString(KEY, null) ?: memoryToken
 
     fun clear() {
-        prefs.edit().remove(KEY).apply()
+        prefs?.edit()?.remove(KEY)?.apply()
+        memoryToken = null
     }
 
     companion object {

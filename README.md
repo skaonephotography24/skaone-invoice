@@ -73,8 +73,7 @@ Fitur: form invoice, katalog + input manual, DP, preview, download PDF, toggle a
 
 1. Buka folder **`android/`** di Android Studio (Butuh **JDK 17** & Android SDK).
    - Bisa juga: `cd android && ./gradlew assembleDebug`
-2. **Wajib**: ganti `api_base_url` di
-   `android/app/src/main/res/values/strings.xml` dengan domain Cloudflare Pages Anda:
+2. `api_base_url` di `android/app/src/main/res/values/strings.xml` sudah diisi ke URL produksi. Ganti hanya jika memakai domain lain:
    ```xml
    <string name="api_base_url" translatable="false">https://domain-anda.pages.dev/</string>
    ```
@@ -101,6 +100,7 @@ Caption disusun di server agar format web dan app identik.
 - ✅ **Backend**: login/session + endpoint `/api/telegram` (sudah diuji lokal)
 - ✅ **Web**: reorder preview, dark mode, auto-send PDF ke Telegram, nama file PDF = nomor invoice
 - ✅ **Android**: seluruh source Kotlin, design system glass, ikon dari `icon.png`, nama **SkaOne Invoice**
-- ⬜ **Yang tersisa**: isi `api_base_url`, deploy backend, Gradle sync/kompilasi, testing end-to-end
+- ✅ **Deploy**: web produksi aktif di `https://skainvoice.pages.dev` dengan secret ter-set
+- ⚠️ **Yang tersisa**: build APK (Gradle sync/kompilasi Kotlin) + testing end-to-end aplikasi
 
 Server lokal untuk web: `npx wrangler pages dev . --port 8788 --compatibility-date=2026-11-18`

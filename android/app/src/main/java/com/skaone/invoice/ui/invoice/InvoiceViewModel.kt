@@ -45,6 +45,10 @@ class InvoiceViewModel(app: Application) : AndroidViewModel(app) {
 
     private var lastPdf: File? = null
 
+    init {
+        ServiceLocator.barang().loadError?.let { showMessage(it, true) }
+    }
+
     val subtotal: Long get() = items.sumOf { it.harga * it.jumlah }
     val dp: Long get() = minOf(Format.digits(dpInput), subtotal)
     val sisa: Long get() = (subtotal - dp).coerceAtLeast(0)
@@ -116,10 +120,11 @@ class InvoiceViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun addItem(namaItem: String, harga: Long, qty: Int) {
-        val existing = items.firstOrNull { it.nama == namaItem }
-        if (existing != null) {
-            existing.jumlah += qty
-            showMessage("$namaItem ditambahkan — qty sekarang ${existing.jumlah}", false)
+        val index = items.indexOfFirst { it.nama == namaItem }
+        if (index >= 0) {
+            val updated = items[index].copy(jumlah = items[index].jumlah + qty)
+            items[index] = updated
+            showMessage("$namaItem ditambahkan — qty sekarang ${updated.jumlah}", false)
         } else {
             items.add(InvoiceItem(namaItem, harga, qty))
             showMessage("$namaItem ditambahkan (qty $qty)", false)
@@ -168,7 +173,7 @@ class InvoiceViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun exportPdf(context: Context) {
-        if (!validate()) return
+        if (busy || !validate()) return
 
         busy = true
         val appContext = context.applicationContext
@@ -180,7 +185,12 @@ class InvoiceViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 lastPdf = file
                 showMessage("PDF tersimpan: ${file.absolutePath}", false)
-                if (autoSend) sendTelegram(file)
+                if (autoSend) {
+                    // Helper internal tidak memeriksa `busy` agar auto-kirim tidak terblokir.
+                    sendTelegramInternal(file)
+                } else {
+                    busy = false
+                }
             } catch (e: Exception) {
                 busy = false
                 showMessage(e.message ?: "Gagal membuat PDF", true)
@@ -188,51 +198,40 @@ class InvoiceViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun sendTelegram(file: File? = null) {
+    /** Dipakai bila kemudian tombol kirim manual diperlukan lagi. */
+    fun sendTelegram(file: File) {
         if (busy) return
+        sendTelegramInternal(file)
+    }
 
-        val pdf = file ?: lastPdf
-        if (pdf == null) {
-            if (!validate()) return
-            busy = true
-            viewModelScope.launch {
-                try {
-                    val generated = withContext(Dispatchers.IO) {
-                        PdfExporter.export(getApplication(), meta(), items.toList())
-                    }
-                    lastPdf = generated
-                    busy = false
-                    sendTelegram(generated)
-                } catch (e: Exception) {
-                    busy = false
-                    showMessage(e.message ?: "Gagal membuat PDF", true)
-                }
-            }
-            return
-        }
-
+    private fun sendTelegramInternal(file: File) {
         busy = true
         viewModelScope.launch {
-            val data = meta()
-            val result = ServiceLocator.invoice().sendToTelegram(
-                pdf,
-                mapOf(
-                    "invoiceNumber" to data.invoiceNumber,
-                    "nama" to data.nama,
-                    "alamat" to data.alamat,
-                    "tanggal" to data.tanggal,
-                    "jatuhTempo" to data.jatuhTempo,
-                    "subtotal" to data.subtotal,
-                    "dp" to data.dp,
-                    "sisa" to data.sisa,
-                    "status" to data.status
+            try {
+                val data = meta()
+                val result = ServiceLocator.invoice().sendToTelegram(
+                    file,
+                    mapOf(
+                        "invoiceNumber" to data.invoiceNumber,
+                        "nama" to data.nama,
+                        "alamat" to data.alamat,
+                        "tanggal" to data.tanggal,
+                        "jatuhTempo" to data.jatuhTempo,
+                        "subtotal" to data.subtotal,
+                        "dp" to data.dp,
+                        "sisa" to data.sisa,
+                        "status" to data.status
+                    )
                 )
-            )
-            busy = false
-            result.fold(
-                onSuccess = { showMessage("Invoice berhasil dikirim ke Telegram", false) },
-                onFailure = { showMessage(it.message ?: "Gagal mengirim ke Telegram", true) }
-            )
+                result.fold(
+                    onSuccess = { showMessage("Invoice berhasil dikirim ke Telegram", false) },
+                    onFailure = { showMessage(it.message ?: "Gagal mengirim ke Telegram", true) }
+                )
+            } catch (e: Exception) {
+                showMessage(e.message ?: "Gagal mengirim ke Telegram", true)
+            } finally {
+                busy = false
+            }
         }
     }
 
