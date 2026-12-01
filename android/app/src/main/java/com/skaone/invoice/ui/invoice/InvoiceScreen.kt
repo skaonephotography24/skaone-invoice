@@ -12,7 +12,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -21,7 +23,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenuItem
@@ -33,7 +34,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Snackbar
-import androidx.compose.material3.Switch
+
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -54,6 +55,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.skaone.invoice.R
 import com.skaone.invoice.data.model.InvoiceMeta
@@ -71,11 +74,25 @@ import java.time.ZoneId
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun InvoiceScreen(onLogout: () -> Unit) {
+fun InvoiceScreen() {
     val viewModel: InvoiceViewModel = viewModel()
     val hazeState = remember { HazeState() }
     val dark = isSystemInDarkTheme()
     val context = LocalContext.current
+    val saveLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/pdf")
+    ) { uri ->
+        if (uri != null) {
+            viewModel.savePdfToUri(context, uri)
+        } else {
+            viewModel.onSaveCancelled()
+        }
+    }
+
+    LaunchedEffect(viewModel.pendingSave) {
+        val pending = viewModel.pendingSave ?: return@LaunchedEffect
+        saveLauncher.launch(pending.suggestedName)
+    }
 
     var showDatePicker by remember { mutableStateOf(false) }
     var dateTarget by remember { mutableStateOf("tanggal") }
@@ -136,7 +153,9 @@ fun InvoiceScreen(onLogout: () -> Unit) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .statusBarsPadding()
                 .verticalScroll(rememberScrollState())
+                .navigationBarsPadding()
                 .padding(16.dp)
         ) {
             // Top bar
@@ -165,13 +184,6 @@ fun InvoiceScreen(onLogout: () -> Unit) {
                                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                             )
                         }
-                    }
-                    IconButton(onClick = onLogout) {
-                        Icon(
-                            Icons.Default.Logout,
-                            contentDescription = "Logout",
-                            tint = MaterialTheme.colorScheme.error
-                        )
                     }
                 }
             }
@@ -432,38 +444,38 @@ fun InvoiceScreen(onLogout: () -> Unit) {
             // Aksi tepat di bawah preview
             GlassCard(hazeState = hazeState, dark = dark) {
                 Text("Aksi", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                Spacer(Modifier.height(14.dp))
-                GlassButton(
-                    text = "Download PDF",
-                    onClick = { viewModel.exportPdf(context) },
-                    enabled = !viewModel.busy,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Spacer(Modifier.height(14.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        "Auto-kirim setelah PDF",
-                        Modifier.weight(1f),
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Switch(checked = viewModel.autoSend, onCheckedChange = { viewModel.toggleAutoSend() })
-                }
-                Spacer(Modifier.height(10.dp))
-                GlassButton(
-                    text = "Reset Invoice",
-                    onClick = { viewModel.reset() },
+                Spacer(Modifier.height(12.dp))
+                Row(
                     modifier = Modifier.fillMaxWidth(),
-                    danger = true
-                )
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    GlassButton(
+                        text = "Download PDF",
+                        onClick = { viewModel.exportPdf(context) },
+                        enabled = !viewModel.busy,
+                        compact = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    GlassButton(
+                        text = "Reset",
+                        onClick = { viewModel.reset() },
+                        compact = true,
+                        danger = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
             }
 
             Spacer(Modifier.height(24.dp))
         }
 
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             viewModel.toast?.let { (message, isError) ->
                 Snackbar(
-                    modifier = Modifier.padding(12.dp),
+                    modifier = Modifier
+                        .statusBarsPadding()
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
                     containerColor = if (isError) Color(0xFFDC2626) else Color(0xFF16A34A)
                 ) {
                     Text(message)

@@ -27,6 +27,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
@@ -50,6 +51,10 @@ import dev.chrisbanes.haze.hazeChild
 
 @Composable
 fun glassStyle(dark: Boolean): HazeStyle = HazeStyle(
+    // WAJIB diisi: Haze 1.1.1 memakai warna ini sebagai latar di balik konten yang
+    // di-blur pada API >= 32. Tanpa ini, require(bg.isSpecified) melempar exception
+    // saat hazeChild pertama kali digambar (crash di Android 12+ / LDPlayer 14).
+    backgroundColor = MaterialTheme.colorScheme.surface,
     tint = HazeTint(
         if (dark) Color(0xFF1E293B).copy(alpha = 0.56f)
         else Color.White.copy(alpha = 0.62f)
@@ -90,26 +95,28 @@ fun GlassBackdrop(
         )
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .haze(hazeState)
-            .background(backgroundBrush)
-    ) {
+    Box(modifier = Modifier.fillMaxSize()) {
         Box(
-            Modifier
-                .offset(x = (28f + drift * 24f).dp, y = (-60f).dp)
-                .size(300.dp)
-                .clip(CircleShape)
-                .background(if (dark) Color(0x333B82F6) else Color(0x552563EB))
-        )
-        Box(
-            Modifier
-                .offset(x = (-70f).dp, y = (180f + drift * 30f).dp)
-                .size(260.dp)
-                .clip(CircleShape)
-                .background(if (dark) Color(0x2F7C3AED) else Color(0x448B5CF6))
-        )
+            modifier = Modifier
+                .fillMaxSize()
+                .haze(hazeState)
+                .background(backgroundBrush)
+        ) {
+            Box(
+                Modifier
+                    .offset(x = (28f + drift * 24f).dp, y = (-60f).dp)
+                    .size(300.dp)
+                    .clip(CircleShape)
+                    .background(if (dark) Color(0x333B82F6) else Color(0x552563EB))
+            )
+            Box(
+                Modifier
+                    .offset(x = (-70f).dp, y = (180f + drift * 30f).dp)
+                    .size(260.dp)
+                    .clip(CircleShape)
+                    .background(if (dark) Color(0x2F7C3AED) else Color(0x448B5CF6))
+            )
+        }
         content()
     }
 }
@@ -181,7 +188,8 @@ fun GlassButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    danger: Boolean = false
+    danger: Boolean = false,
+    compact: Boolean = false
 ) {
     val shape = RoundedCornerShape(16.dp)
     val gradient = if (danger) {
@@ -190,17 +198,19 @@ fun GlassButton(
         Brush.linearGradient(listOf(Color(0xFF3B82F6), Color(0xFF2563EB)))
     }
 
+    val buttonHeight = if (compact) 44.dp else 52.dp
+
     Button(
         onClick = onClick,
         enabled = enabled,
         shape = shape,
-        contentPadding = PaddingValues(0.dp),
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = Color.Transparent,
             contentColor = Color.White,
             disabledContainerColor = Color.Transparent
         ),
-        modifier = modifier.height(52.dp)
+        modifier = modifier.height(buttonHeight)
     ) {
         Box(
             modifier = Modifier
@@ -209,7 +219,7 @@ fun GlassButton(
                 .background(gradient),
             contentAlignment = Alignment.Center
         ) {
-            Text(text)
+            Text(text, fontSize = if (compact) 13.sp else 14.sp)
         }
     }
 }

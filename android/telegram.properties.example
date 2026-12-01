@@ -1,0 +1,6 @@
+# Salin file ini ke telegram.properties (di folder android/) lalu isi nilainya.
+# File telegram.properties di-ignore git dan dibaca saat build.
+
+TELEGRAM_BOT_TOKEN=
+TELEGRAM_CHAT_ID=
+TELEGRAM_TOPIC_ID=

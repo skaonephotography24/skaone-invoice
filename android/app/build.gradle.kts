@@ -1,8 +1,20 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+
+val telegramProperties = Properties().apply {
+    val file = rootProject.file("telegram.properties")
+    if (file.exists()) {
+        file.inputStream().use { load(it) }
+    }
+}
+
+fun telegramConfig(name: String): String =
+    telegramProperties.getProperty(name)?.trim().orEmpty()
 
 android {
     namespace = "com.skaone.invoice"
@@ -14,6 +26,10 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "1.0"
+
+        buildConfigField("String", "TELEGRAM_BOT_TOKEN", "\"${telegramConfig("TELEGRAM_BOT_TOKEN")}\"")
+        buildConfigField("String", "TELEGRAM_CHAT_ID", "\"${telegramConfig("TELEGRAM_CHAT_ID")}\"")
+        buildConfigField("String", "TELEGRAM_TOPIC_ID", "\"${telegramConfig("TELEGRAM_TOPIC_ID")}\"")
     }
 
     buildTypes {
@@ -37,6 +53,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
@@ -53,9 +70,8 @@ dependencies {
 
     implementation("dev.chrisbanes.haze:haze:1.1.1")
 
-    implementation("com.squareup.retrofit2:retrofit:2.11.0")
-    implementation("com.squareup.retrofit2:converter-gson:2.11.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation("com.google.code.gson:gson:2.11.0")
 
     implementation("androidx.security:security-crypto:1.1.0")
 

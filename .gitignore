@@ -2,6 +2,7 @@
 .dev.vars
 .prod.vars
 local.properties
+android/telegram.properties
 
 # Dokumentasi rencana & status (lokal saja)
 DOKUMENTASI.md

@@ -2,6 +2,7 @@ package com.skaone.invoice.ui.invoice
 
 import android.app.Application
 import android.content.Context
+import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -36,14 +37,16 @@ class InvoiceViewModel(app: Application) : AndroidViewModel(app) {
     var dpInput by mutableStateOf("0")
         private set
 
-    var autoSend by mutableStateOf(loadAutoSend(app))
-        private set
     var busy by mutableStateOf(false)
         private set
     var toast by mutableStateOf<Pair<String, Boolean>?>(null)
         private set
+    var pendingSave by mutableStateOf<PendingSave?>(null)
+        private set
 
     private var lastPdf: File? = null
+
+    data class PendingSave(val file: File, val suggestedName: String)
 
     init {
         ServiceLocator.barang().loadError?.let { showMessage(it, true) }
@@ -87,15 +90,6 @@ class InvoiceViewModel(app: Application) : AndroidViewModel(app) {
     fun updateDpInput(value: String) {
         val digits = Format.digits(value)
         dpInput = if (digits > 0L) Format.grouped(digits) else "0"
-    }
-
-    fun toggleAutoSend() {
-        autoSend = !autoSend
-        getApplication<Application>()
-            .getSharedPreferences("skaone_settings", Context.MODE_PRIVATE)
-            .edit()
-            .putBoolean("auto_send", autoSend)
-            .apply()
     }
 
     fun addBarang(barangItem: Barang, qty: Int) {
@@ -184,17 +178,37 @@ class InvoiceViewModel(app: Application) : AndroidViewModel(app) {
                     PdfExporter.export(appContext, meta(), items.toList())
                 }
                 lastPdf = file
-                showMessage("PDF tersimpan: ${file.absolutePath}", false)
-                if (autoSend) {
-                    // Helper internal tidak memeriksa `busy` agar auto-kirim tidak terblokir.
-                    sendTelegramInternal(file)
-                } else {
-                    busy = false
-                }
+                pendingSave = PendingSave(file, file.name)
+                // Tetap auto-kirim ke Telegram; picker simpan dipicu oleh UI via pendingSave.
+                sendTelegramInternal(file)
             } catch (e: Exception) {
                 busy = false
                 showMessage(e.message ?: "Gagal membuat PDF", true)
             }
+        }
+    }
+
+    fun savePdfToUri(context: Context, uri: Uri) {
+        val pending = pendingSave ?: return
+        pendingSave = null
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    context.contentResolver.openOutputStream(uri)?.use { out ->
+                        pending.file.inputStream().use { it.copyTo(out) }
+                    } ?: error("Tidak dapat membuka lokasi penyimpanan")
+                }
+                showMessage("PDF disimpan", false)
+            } catch (e: Exception) {
+                showMessage(e.message ?: "Gagal menyimpan PDF", true)
+            }
+        }
+    }
+
+    fun onSaveCancelled() {
+        if (pendingSave != null) {
+            pendingSave = null
+            showMessage("Penyimpanan dibatalkan. PDF tetap dikirim ke Telegram.", false)
         }
     }
 
@@ -208,21 +222,7 @@ class InvoiceViewModel(app: Application) : AndroidViewModel(app) {
         busy = true
         viewModelScope.launch {
             try {
-                val data = meta()
-                val result = ServiceLocator.invoice().sendToTelegram(
-                    file,
-                    mapOf(
-                        "invoiceNumber" to data.invoiceNumber,
-                        "nama" to data.nama,
-                        "alamat" to data.alamat,
-                        "tanggal" to data.tanggal,
-                        "jatuhTempo" to data.jatuhTempo,
-                        "subtotal" to data.subtotal,
-                        "dp" to data.dp,
-                        "sisa" to data.sisa,
-                        "status" to data.status
-                    )
-                )
+                val result = ServiceLocator.invoice().sendToTelegram(file, meta())
                 result.fold(
                     onSuccess = { showMessage("Invoice berhasil dikirim ke Telegram", false) },
                     onFailure = { showMessage(it.message ?: "Gagal mengirim ke Telegram", true) }
@@ -242,8 +242,4 @@ class InvoiceViewModel(app: Application) : AndroidViewModel(app) {
     private fun showMessage(message: String, isError: Boolean) {
         toast = message to isError
     }
-
-    private fun loadAutoSend(context: Context): Boolean =
-        context.getSharedPreferences("skaone_settings", Context.MODE_PRIVATE)
-            .getBoolean("auto_send", true)
 }
