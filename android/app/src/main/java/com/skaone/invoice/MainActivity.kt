@@ -1,6 +1,7 @@
 package com.skaone.invoice
 
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -35,6 +36,8 @@ import com.skaone.invoice.ui.login.LoginScreen
 import com.skaone.invoice.ui.theme.SkaOneTheme
 import kotlinx.coroutines.launch
 
+private const val TAG = "MainActivity"
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -47,8 +50,17 @@ class MainActivity : ComponentActivity() {
                 val scope = rememberCoroutineScope()
 
                 LaunchedEffect(Unit) {
-                    loggedIn = ServiceLocator.auth().hasSession()
-                    checking = false
+                    try {
+                        // Cek token lokal dulu agar splash tidak bergantung pada jaringan.
+                        // Validasi ke server hanya dilakukan bila ada token tersimpan.
+                        loggedIn = !ServiceLocator.tokens().get().isNullOrBlank() &&
+                            ServiceLocator.auth().hasSession()
+                    } catch (e: Exception) {
+                        Log.e(TAG, "Gagal memeriksa sesi saat startup", e)
+                        loggedIn = false
+                    } finally {
+                        checking = false
+                    }
                 }
 
                 when {

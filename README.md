@@ -102,6 +102,7 @@ Caption disusun di server agar format web dan app identik.
 - ✅ **Android**: seluruh source Kotlin, design system glass, ikon dari `icon.png`, nama **SkaOne Invoice**
 - ✅ **Deploy**: web produksi aktif di `https://skainvoice.pages.dev` dengan secret ter-set
 - ✅ **Build APK debug berhasil** via `./gradlew assembleDebug` (wrapper Gradle 8.9, 2026-11-30): `android/app/build/outputs/apk/debug/app-debug.apk` (~18 MB)
-- ⚠️ **Yang tersisa**: uji di perangkat (install + alur login → invoice → PDF → auto-kirim Telegram) — dilakukan pengguna
+- ⚠️ **2026-12-01**: uji di LDPlayer 14 menemukan crash setelah splash → sudah diperbaiki (`HazeStyle.backgroundColor` wajib diisi di API ≥ 32, splash tanpa network call, `TokenManager` hardened). **APK harus di-build ulang** sebelum diuji lagi.
+- ⚠️ **Yang tersisa**: uji ulang di perangkat (install + alur login → invoice → PDF → auto-kirim Telegram) — dilakukan pengguna
 
 Server lokal untuk web: `npx wrangler pages dev . --port 8788 --compatibility-date=2026-11-18`

@@ -27,6 +27,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
@@ -50,6 +51,10 @@ import dev.chrisbanes.haze.hazeChild
 
 @Composable
 fun glassStyle(dark: Boolean): HazeStyle = HazeStyle(
+    // WAJIB diisi: Haze 1.1.1 memakai warna ini sebagai latar di balik konten yang
+    // di-blur pada API >= 32. Tanpa ini, require(bg.isSpecified) melempar exception
+    // saat hazeChild pertama kali digambar (crash di Android 12+ / LDPlayer 14).
+    backgroundColor = MaterialTheme.colorScheme.surface,
     tint = HazeTint(
         if (dark) Color(0xFF1E293B).copy(alpha = 0.56f)
         else Color.White.copy(alpha = 0.62f)
