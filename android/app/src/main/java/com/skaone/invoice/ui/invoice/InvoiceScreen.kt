@@ -33,6 +33,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Snackbar
 
 import androidx.compose.material3.Text
@@ -65,12 +66,14 @@ import com.skaone.invoice.ui.components.GlassButton
 import com.skaone.invoice.ui.components.GlassCard
 import com.skaone.invoice.ui.components.GlassTextField
 import com.skaone.invoice.ui.components.StatusPill
+import com.skaone.invoice.ui.components.glassOutlinedTextFieldColors
 import com.skaone.invoice.util.Format
 import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.delay
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.ZoneOffset
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -98,15 +101,29 @@ fun InvoiceScreen() {
     var dateTarget by remember { mutableStateOf("tanggal") }
 
     if (showDatePicker) {
+        val today = LocalDate.now()
+        val minDate = when (dateTarget) {
+            "jatuhTempo" -> runCatching { LocalDate.parse(viewModel.tanggal) }
+                .getOrDefault(today)
+                .coerceAtLeast(today)
+            else -> today
+        }
+        val minDateUtcMillis = minDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+
         val initial = runCatching {
             val raw = if (dateTarget == "tanggal") viewModel.tanggal
             else viewModel.jatuhTempo.ifBlank { viewModel.tanggal }
             LocalDate.parse(raw)
-        }.getOrDefault(LocalDate.now())
+        }.getOrDefault(minDate).coerceAtLeast(minDate)
 
         val dateState = rememberDatePickerState(
-            initialSelectedDateMillis = initial
-                .atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+            initialSelectedDateMillis = initial.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+            selectableDates = object : SelectableDates {
+                override fun isSelectableDate(utcTimeMillis: Long): Boolean =
+                    utcTimeMillis >= minDateUtcMillis
+
+                override fun isSelectableYear(year: Int): Boolean = year >= minDate.year
+            }
         )
 
         DatePickerDialog(
@@ -115,7 +132,7 @@ fun InvoiceScreen() {
                 TextButton(onClick = {
                     dateState.selectedDateMillis?.let { millis ->
                         val iso = Instant.ofEpochMilli(millis)
-                            .atZone(ZoneId.systemDefault()).toLocalDate().toString()
+                            .atZone(ZoneOffset.UTC).toLocalDate().toString()
                         if (dateTarget == "tanggal") viewModel.updateTanggal(iso)
                         else viewModel.updateJatuhTempo(iso)
                     }
@@ -166,11 +183,21 @@ fun InvoiceScreen() {
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Image(
-                            painter = painterResource(R.drawable.skaone_logo),
-                            contentDescription = "SkaOne",
-                            modifier = Modifier.width(94.dp).height(42.dp)
-                        )
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(
+                                    if (dark) Color.White.copy(alpha = 0.92f)
+                                    else Color.Transparent
+                                )
+                                .padding(horizontal = 6.dp, vertical = 4.dp)
+                        ) {
+                            Image(
+                                painter = painterResource(R.drawable.skaone_logo),
+                                contentDescription = "SkaOne",
+                                modifier = Modifier.width(94.dp).height(42.dp)
+                            )
+                        }
                         Spacer(Modifier.width(10.dp))
                         Column {
                             Text(
@@ -192,7 +219,12 @@ fun InvoiceScreen() {
 
             // Informasi invoice
             GlassCard(hazeState = hazeState, dark = dark) {
-                Text("Informasi Invoice", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Text(
+                    "Informasi Invoice",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
                 Spacer(Modifier.height(14.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.weight(1f)) {
@@ -218,6 +250,7 @@ fun InvoiceScreen() {
                             label = { Text("Tanggal") },
                             readOnly = true,
                             shape = RoundedCornerShape(16.dp),
+                            colors = glassOutlinedTextFieldColors(),
                             trailingIcon = {
                                 IconButton(onClick = {
                                     dateTarget = "tanggal"
@@ -242,6 +275,7 @@ fun InvoiceScreen() {
                             label = { Text("Jatuh Tempo") },
                             readOnly = true,
                             shape = RoundedCornerShape(16.dp),
+                            colors = glassOutlinedTextFieldColors(),
                             trailingIcon = {
                                 IconButton(onClick = {
                                     dateTarget = "jatuhTempo"
@@ -265,7 +299,12 @@ fun InvoiceScreen() {
 
             // Data pemesan
             GlassCard(hazeState = hazeState, dark = dark) {
-                Text("Data Pemesan", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Text(
+                    "Data Pemesan",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
                 Spacer(Modifier.height(14.dp))
                 GlassTextField("Nama Pemesan", viewModel.nama, viewModel::updateNama)
                 Spacer(Modifier.height(10.dp))
@@ -276,7 +315,12 @@ fun InvoiceScreen() {
 
             // Tambah barang
             GlassCard(hazeState = hazeState, dark = dark) {
-                Text("Tambah Barang", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Text(
+                    "Tambah Barang",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
                 Spacer(Modifier.height(14.dp))
 
                 if (viewModel.barang.isNotEmpty()) {
@@ -291,6 +335,7 @@ fun InvoiceScreen() {
                             label = { Text("Pilih Barang") },
                             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
                             shape = RoundedCornerShape(16.dp),
+                            colors = glassOutlinedTextFieldColors(),
                             modifier = Modifier.menuAnchor().fillMaxWidth()
                         )
                         ExposedDropdownMenu(
@@ -335,7 +380,11 @@ fun InvoiceScreen() {
                 }
 
                 Spacer(Modifier.height(16.dp))
-                Text("Input Manual", fontWeight = FontWeight.SemiBold)
+                Text(
+                    "Input Manual",
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
                 Spacer(Modifier.height(10.dp))
                 GlassTextField("Nama Barang", manualNama, { manualNama = it })
                 Spacer(Modifier.height(10.dp))
@@ -411,7 +460,12 @@ fun InvoiceScreen() {
 
             // Pembayaran
             GlassCard(hazeState = hazeState, dark = dark) {
-                Text("Pembayaran", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Text(
+                    "Pembayaran",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
                 Spacer(Modifier.height(14.dp))
                 SummaryRow("Subtotal", Format.rupiah(viewModel.subtotal))
                 Spacer(Modifier.height(10.dp))
@@ -443,7 +497,12 @@ fun InvoiceScreen() {
 
             // Aksi tepat di bawah preview
             GlassCard(hazeState = hazeState, dark = dark) {
-                Text("Aksi", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Text(
+                    "Aksi",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
                 Spacer(Modifier.height(12.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),

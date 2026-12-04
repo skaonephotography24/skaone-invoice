@@ -68,15 +68,27 @@ class InvoiceViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun updateTanggal(value: String) {
-        tanggal = value
-        if (jatuhTempo.isNotBlank() && jatuhTempo < value) {
-            jatuhTempo = value
-            showMessage("Jatuh tempo disesuaikan ke $value", false)
+        val today = Format.todayISO()
+        val safeValue = if (value < today) {
+            showMessage("Tanggal tidak boleh sebelum hari ini", true)
+            today
+        } else {
+            value
+        }
+        tanggal = safeValue
+        if (jatuhTempo.isNotBlank() && jatuhTempo < safeValue) {
+            jatuhTempo = safeValue
+            showMessage("Jatuh tempo disesuaikan ke $safeValue", false)
         }
     }
 
     fun updateJatuhTempo(value: String) {
-        jatuhTempo = value
+        if (value.isNotBlank() && value < tanggal) {
+            jatuhTempo = tanggal
+            showMessage("Jatuh tempo tidak boleh sebelum tanggal pemesanan", true)
+        } else {
+            jatuhTempo = value
+        }
     }
 
     fun updateNama(value: String) {

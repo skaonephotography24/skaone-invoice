@@ -3,6 +3,10 @@
 .prod.vars
 local.properties
 android/telegram.properties
+android/keystore.properties
+android/release.keystore
+*.jks
+*.keystore
 
 # Dokumentasi rencana & status (lokal saja)
 DOKUMENTASI.md

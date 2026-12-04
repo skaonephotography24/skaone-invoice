@@ -151,6 +151,26 @@ fun GlassCard(
 }
 
 @Composable
+fun glassOutlinedTextFieldColors() = OutlinedTextFieldDefaults.colors(
+    focusedTextColor = MaterialTheme.colorScheme.onSurface,
+    unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+    disabledTextColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
+    focusedBorderColor = MaterialTheme.colorScheme.primary,
+    unfocusedBorderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
+    disabledBorderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f),
+    focusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.18f),
+    unfocusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.10f),
+    disabledContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.08f),
+    focusedLabelColor = MaterialTheme.colorScheme.primary,
+    unfocusedLabelColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f),
+    disabledLabelColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
+    cursorColor = MaterialTheme.colorScheme.primary,
+    focusedTrailingIconColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
+    unfocusedTrailingIconColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+    disabledTrailingIconColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
+)
+
+@Composable
 fun GlassTextField(
     label: String,
     value: String,
@@ -170,14 +190,7 @@ fun GlassTextField(
         visualTransformation = visualTransformation,
         trailingIcon = trailingIcon,
         shape = RoundedCornerShape(16.dp),
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = Color(0xFF2563EB),
-            unfocusedBorderColor = Color(0x88FFFFFF),
-            focusedContainerColor = Color(0x22FFFFFF),
-            unfocusedContainerColor = Color(0x11FFFFFF),
-            focusedLabelColor = Color(0xFF2563EB),
-            unfocusedLabelColor = Color(0xFF6B7280)
-        ),
+        colors = glassOutlinedTextFieldColors(),
         modifier = modifier.fillMaxWidth()
     )
 }

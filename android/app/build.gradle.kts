@@ -16,6 +16,17 @@ val telegramProperties = Properties().apply {
 fun telegramConfig(name: String): String =
     telegramProperties.getProperty(name)?.trim().orEmpty()
 
+val keystoreProperties = Properties().apply {
+    val file = rootProject.file("keystore.properties")
+    if (file.exists()) {
+        file.inputStream().use { load(it) }
+    }
+}
+
+fun keystoreConfig(name: String, env: String): String? =
+    keystoreProperties.getProperty(name)?.trim()?.takeIf { it.isNotEmpty() }
+        ?: System.getenv(env)?.trim()?.takeIf { it.isNotEmpty() }
+
 android {
     namespace = "com.skaone.invoice"
     compileSdk = 35
@@ -32,8 +43,28 @@ android {
         buildConfigField("String", "TELEGRAM_TOPIC_ID", "\"${telegramConfig("TELEGRAM_TOPIC_ID")}\"")
     }
 
+    signingConfigs {
+        create("release") {
+            val storeFilePath = keystoreConfig("storeFile", "ANDROID_KEYSTORE_PATH")
+            val storePass = keystoreConfig("storePassword", "ANDROID_KEYSTORE_PASSWORD")
+            val alias = keystoreConfig("keyAlias", "ANDROID_KEY_ALIAS")
+            val keyPass = keystoreConfig("keyPassword", "ANDROID_KEY_PASSWORD")
+
+            if (storeFilePath != null && storePass != null && alias != null && keyPass != null) {
+                storeFile = rootProject.file(storeFilePath)
+                storePassword = storePass
+                keyAlias = alias
+                keyPassword = keyPass
+            }
+        }
+    }
+
     buildTypes {
         release {
+            val releaseSigning = signingConfigs.getByName("release")
+            if (releaseSigning.storeFile != null) {
+                signingConfig = releaseSigning
+            }
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
